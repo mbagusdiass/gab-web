@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice Chat - Bareng Temen</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 40px;
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.9em;
+        }
+
+        .setup-section {
+            margin-bottom: 30px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        button {
+            width: 100%;
+            padding: 15px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.3);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .voice-room {
+            display: none;
+        }
+
+        .voice-room.active {
+            display: block;
+        }
+
+        .room-header {
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 10px;
+            margin-bottom: 20px;
+            color: white;
+        }
+
+        .room-code {
+            font-size: 1.5em;
+            font-weight: bold;
+            margin-top: 10px;
+            letter-spacing: 2px;
+        }
+
+        .participants {
+            margin-bottom: 20px;
+        }
+
+        .participant {
+            display: flex;
+            align-items: center;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            margin-bottom: 10px;
+            transition: all 0.3s;
+        }
+
+        .participant-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+            margin-right: 15px;
+            position: relative;
+        }
+
+        .participant-info {
+            flex: 1;
+        }
+
+        .participant-name {
+            font-weight: 600;
+            color: #333;
+        }
+
+        .participant-status {
+            font-size: 0.85em;
+            color: #666;
+        }
+
+        .speaking .participant-icon {
+            animation: pulse 1s infinite;
+            box-shadow: 0 0 0 3px #4ade80;
+        }
+
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 3px rgba(74, 222, 128, 0.7); }
+            50% { box-shadow: 0 0 0 8px rgba(74, 222, 128, 0); }
+        }
+
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .control-btn {
+            flex: 1;
+            padding: 15px;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .mic-btn {
+            background: #4ade80;
+            color: white;
+        }
+
+        .mic-btn.muted {
+            background: #ef4444;
+        }
+
+        .leave-btn {
+            background: #ef4444;
+            color: white;
+        }
+
+        .info-box {
+            background: #e0e7ff;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            color: #4338ca;
+            font-size: 0.9em;
+        }
+
+        .status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 8px;
+            margin-bottom: 15px;
+            font-weight: 600;
+        }
+
+        .status.connecting {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status.connected {
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .status.error {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        audio {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div id="setupSection" class="setup-section">
+            <h1>🎙️ Voice Chat</h1>
+            <p class="subtitle">Ngobrol bareng temen-temen kamu!</p>
+
+            <div class="input-group">
+                <label for="username">Nama Kamu:</label>
+                <input type="text" id="username" placeholder="Masukkan nama kamu...">
+            </div>
+
+            <div class="input-group">
+                <label for="roomCode">Kode Room (opsional):</label>
+                <input type="text" id="roomCode" placeholder="Kosongkan untuk buat room baru">
+            </div>
+
+            <button id="joinBtn">Mulai Voice Chat</button>
+
+            <div class="info-box">
+                <strong>📌 Cara Pakai:</strong><br>
+                1. Masukkan nama kamu<br>
+                2. Kosongkan kode room untuk buat room baru, atau masukkan kode dari temen untuk join room mereka<br>
+                3. Izinkan akses microphone<br>
+                4. Bagikan kode room ke temen-temen kamu!
+            </div>
+        </div>
+
+        <div id="voiceRoom" class="voice-room">
+            <div class="room-header">
+                <h2>🎙️ Voice Room</h2>
+                <div class="room-code">Kode: <span id="displayRoomCode">-</span></div>
+                <p style="margin-top: 10px; font-size: 0.9em;">Bagikan kode ini ke temen-temen kamu!</p>
+            </div>
+
+            <div id="statusBar"></div>
+
+            <div class="participants">
+                <h3 style="margin-bottom: 15px; color: #333;">👥 Participants (<span id="participantCount">0</span>)</h3>
+                <div id="participantList"></div>
+            </div>
+
+            <div class="controls">
+                <button class="control-btn mic-btn" id="micBtn">🎤 Mic On</button>
+                <button class="control-btn leave-btn" id="leaveBtn">🚪 Leave</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="audioContainer"></div>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script>
+        class VoiceChat {
+            constructor() {
+                this.socket = io();
+                this.localStream = null;
+                this.peers = new Map();
+                this.roomCode = null;
+                this.username = null;
+                this.isMuted = false;
+                this.participants = new Map();
+                this.audioContext = null;
+                this.analyser = null;
+                
+                this.setupSocketListeners();
+            }
+
+            setupSocketListeners() {
+                this.socket.on('existing-users', (users) => {
+                    users.forEach(user => {
+                        this.addParticipant(user.username, false, user.userId);
+                        this.createPeerConnection(user.userId, true);
+                    });
+                });
+
+                this.socket.on('user-joined', async ({ userId, username }) => {
+                    console.log(`${username} joined the room`);
+                    this.addParticipant(username, false, userId);
+                });
+
+                this.socket.on('offer', async ({ offer, from, username }) => {
+                    console.log('Received offer from', username);
+                    const pc = this.createPeerConnection(from, false);
+                    await pc.setRemoteDescription(new RTCSessionDescription(offer));
+                    const answer = await pc.createAnswer();
+                    await pc.setLocalDescription(answer);
+                    this.socket.emit('answer', { answer, to: from });
+                });
+
+                this.socket.on('answer', async ({ answer, from }) => {
+                    console.log('Received answer from', from);
+                    const pc = this.peers.get(from);
+                    if (pc) {
+                        await pc.setRemoteDescription(new RTCSessionDescription(answer));
+                    }
+                });
+
+                this.socket.on('ice-candidate', async ({ candidate, from }) => {
+                    const pc = this.peers.get(from);
+                    if (pc && candidate) {
+                        await pc.addIceCandidate(new RTCIceCandidate(candidate));
+                    }
+                });
+
+                this.socket.on('user-left', ({ userId, username }) => {
+                    console.log(`${username} left the room`);
+                    this.removeParticipant(userId);
+                    const pc = this.peers.get(userId);
+                    if (pc) {
+                        pc.close();
+                        this.peers.delete(userId);
+                    }
+                });
+            }
+
+            createPeerConnection(userId, isInitiator) {
+                const configuration = {
+                    iceServers: [
+                        { urls: 'stun:stun.l.google.com:19302' },
+                        { urls: 'stun:stun1.l.google.com:19302' }
+                    ]
+                };
+
+                const pc = new RTCPeerConnection(configuration);
+
+                // Add local stream
+                if (this.localStream) {
+                    this.localStream.getTracks().forEach(track => {
+                        pc.addTrack(track, this.localStream);
+                    });
+                }
+
+                // Handle incoming tracks
+                pc.ontrack = (event) => {
+                    console.log('Received remote track');
+                    const remoteStream = event.streams[0];
+                    this.playRemoteAudio(userId, remoteStream);
+                };
+
+                // Handle ICE candidates
+                pc.onicecandidate = (event) => {
+                    if (event.candidate) {
+                        this.socket.emit('ice-candidate', {
+                            candidate: event.candidate,
+                            to: userId
+                        });
+                    }
+                };
+
+                // Store peer connection
+                this.peers.set(userId, pc);
+
+                // Create offer if initiator
+                if (isInitiator) {
+                    pc.createOffer().then(offer => {
+                        return pc.setLocalDescription(offer);
+                    }).then(() => {
+                        this.socket.emit('offer', {
+                            offer: pc.localDescription,
+                            to: userId
+                        });
+                    });
+                }
+
+                return pc;
+            }
+
+            playRemoteAudio(userId, stream) {
+                // Remove existing audio element if any
+                const existingAudio = document.getElementById(`audio-${userId}`);
+                if (existingAudio) {
+                    existingAudio.remove();
+                }
+
+                // Create new audio element
+                const audio = document.createElement('audio');
+                audio.id = `audio-${userId}`;
+                audio.srcObject = stream;
+                audio.autoplay = true;
+                document.getElementById('audioContainer').appendChild(audio);
+
+                // Setup audio level detection for remote user
+                this.setupRemoteAudioDetection(userId, stream);
+            }
+
+            setupRemoteAudioDetection(userId, stream) {
+                const audioContext = new AudioContext();
+                const analyser = audioContext.createAnalyser();
+                const microphone = audioContext.createMediaStreamSource(stream);
+                const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+                microphone.connect(analyser);
+                analyser.fftSize = 256;
+
+                const checkAudioLevel = () => {
+                    if (!this.peers.has(userId)) return;
+                    
+                    analyser.getByteFrequencyData(dataArray);
+                    const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+                    
+                    this.updateParticipantSpeaking(userId, average > 30);
+                    requestAnimationFrame(checkAudioLevel);
+                };
+
+                checkAudioLevel();
+            }
+
+            async initialize(username, roomCode) {
+                this.username = username;
+                this.roomCode = roomCode || this.generateRoomCode();
+                
+                try {
+                    this.showStatus('Meminta izin microphone...', 'connecting');
+                    this.localStream = await navigator.mediaDevices.getUserMedia({ 
+                        audio: {
+                            echoCancellation: true,
+                            noiseSuppression: true,
+                            autoGainControl: true
+                        }, 
+                        video: false 
+                    });
+                    
+                    this.showStatus('Terhubung! Siap voice chat 🎉', 'connected');
+                    this.addParticipant(this.username, true, 'local');
+                    
+                    // Setup audio level detection for local user
+                    this.setupLocalAudioDetection();
+                    
+                    // Join room via socket
+                    this.socket.emit('join-room', {
+                        roomCode: this.roomCode,
+                        username: this.username
+                    });
+                    
+                    return true;
+                } catch (error) {
+                    this.showStatus('Error: Tidak bisa akses microphone', 'error');
+                    console.error('Error accessing microphone:', error);
+                    return false;
+                }
+            }
+
+            setupLocalAudioDetection() {
+                this.audioContext = new AudioContext();
+                this.analyser = this.audioContext.createAnalyser();
+                const microphone = this.audioContext.createMediaStreamSource(this.localStream);
+                const dataArray = new Uint8Array(this.analyser.frequencyBinCount);
+
+                microphone.connect(this.analyser);
+                this.analyser.fftSize = 256;
+
+                const checkAudioLevel = () => {
+                    this.analyser.getByteFrequencyData(dataArray);
+                    const average = dataArray.reduce((a, b) => a + b) / dataArray.length;
+                    
+                    if (average > 30 && !this.isMuted) {
+                        this.updateParticipantSpeaking('local', true);
+                    } else {
+                        this.updateParticipantSpeaking('local', false);
+                    }
+                    
+                    requestAnimationFrame(checkAudioLevel);
+                };
+
+                checkAudioLevel();
+            }
+
+            generateRoomCode() {
+                return Math.random().toString(36).substring(2, 8).toUpperCase();
+            }
+
+            addParticipant(name, isLocal, id) {
+                this.participants.set(id, { name, isLocal, isSpeaking: false });
+                this.updateParticipantList();
+            }
+
+            removeParticipant(id) {
+                this.participants.delete(id);
+                this.updateParticipantList();
+            }
+
+            updateParticipantSpeaking(id, isSpeaking) {
+                const participant = this.participants.get(id);
+                if (participant) {
+                    participant.isSpeaking = isSpeaking;
+                    this.updateParticipantList();
+                }
+            }
+
+            updateParticipantList() {
+                const listEl = document.getElementById('participantList');
+                const countEl = document.getElementById('participantCount');
+                
+                listEl.innerHTML = '';
+                countEl.textContent = this.participants.size;
+
+                this.participants.forEach((participant, id) => {
+                    const div = document.createElement('div');
+                    div.className = 'participant' + (participant.isSpeaking ? ' speaking' : '');
+                    
+                    const initial = participant.name.charAt(0).toUpperCase();
+                    const status = participant.isLocal ? 'Kamu' : 
+                                 participant.isSpeaking ? '🎙️ Speaking...' : 'Connected';
+                    
+                    div.innerHTML = `
+                        <div class="participant-icon">${initial}</div>
+                        <div class="participant-info">
+                            <div class="participant-name">${participant.name}</div>
+                            <div class="participant-status">${status}</div>
+                        </div>
+                    `;
+                    
+                    listEl.appendChild(div);
+                });
+            }
+
+            toggleMic() {
+                if (this.localStream) {
+                    const audioTrack = this.localStream.getAudioTracks()[0];
+                    audioTrack.enabled = !audioTrack.enabled;
+                    this.isMuted = !audioTrack.enabled;
+                    return this.isMuted;
+                }
+                return false;
+            }
+
+            showStatus(message, type) {
+                const statusBar = document.getElementById('statusBar');
+                statusBar.className = `status ${type}`;
+                statusBar.textContent = message;
+                
+                if (type === 'connected') {
+                    setTimeout(() => {
+                        statusBar.style.display = 'none';
+                    }, 3000);
+                }
+            }
+
+            disconnect() {
+                if (this.localStream) {
+                    this.localStream.getTracks().forEach(track => track.stop());
+                }
+                this.peers.forEach(pc => pc.close());
+                this.peers.clear();
+                this.participants.clear();
+                if (this.audioContext) {
+                    this.audioContext.close();
+                }
+                this.socket.disconnect();
+                this.socket.connect();
+                this.setupSocketListeners();
+            }
+        }
+
+        // App initialization
+        const voiceChat = new VoiceChat();
+
+        document.getElementById('joinBtn').addEventListener('click', async () => {
+            const username = document.getElementById('username').value.trim();
+            const roomCode = document.getElementById('roomCode').value.trim();
+
+            if (!username) {
+                alert('Masukkan nama kamu dulu ya!');
+                return;
+            }
+
+            const success = await voiceChat.initialize(username, roomCode);
+            
+            if (success) {
+                document.getElementById('setupSection').style.display = 'none';
+                document.getElementById('voiceRoom').classList.add('active');
+                document.getElementById('displayRoomCode').textContent = voiceChat.roomCode;
+            }
+        });
+
+        document.getElementById('micBtn').addEventListener('click', () => {
+            const isMuted = voiceChat.toggleMic();
+            const btn = document.getElementById('micBtn');
+            
+            if (isMuted) {
+                btn.textContent = '🔇 Mic Off';
+                btn.classList.add('muted');
+            } else {
+                btn.textContent = '🎤 Mic On';
+                btn.classList.remove('muted');
+            }
+        });
+
+        document.getElementById('leaveBtn').addEventListener('click', () => {
+            if (confirm('Yakin mau keluar dari voice chat?')) {
+                voiceChat.disconnect();
+                document.getElementById('setupSection').style.display = 'block';
+                document.getElementById('voiceRoom').classList.remove('active');
+                document.getElementById('username').value = '';
+                document.getElementById('roomCode').value = '';
+            }
+        });
+    </script>
+</body>
+</html>

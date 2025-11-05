@@ -1,0 +1,20 @@
+{
+  "name": "voice-chat-app",
+  "version": "1.0.0",
+  "description": "Simple voice chat application for friends",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "nodemon server.js"
+  },
+  "keywords": ["voice", "chat", "webrtc", "socketio"],
+  "author": "",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.18.2",
+    "socket.io": "^4.6.1"
+  },
+  "devDependencies": {
+    "nodemon": "^3.0.1"
+  }
+}
